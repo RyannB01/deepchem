@@ -33,6 +33,36 @@ RandomSplitter
 RandomGroupSplitter
 ^^^^^^^^^^^^^^^^^^^
 
+**Checking for overlap between splits**
+
+Suppose each molecule has two measurements and you want to predict
+properties of **new molecules**. A random split of rows can put one
+measurement in training and the other in the test set. Checking row
+indices alone will miss this overlap.
+
+Assign one molecule identifier to each row, in dataset order. In this
+example, both measurements of molecule A have the same identifier.
+
+.. doctest::
+
+   >>> import deepchem as dc
+   >>> import numpy as np
+   >>> groups = np.repeat(["A", "B", "C", "D", "E"], 2)
+   >>> dataset = dc.data.NumpyDataset(np.arange(10).reshape(-1, 1))
+   >>> def shared_groups(splitter):
+   ...     train, valid, test = splitter.split(
+   ...         dataset, frac_train=0.6, frac_valid=0.2, frac_test=0.2, seed=0)
+   ...     a, b, c = (set(groups[rows]) for rows in (train, valid, test))
+   ...     return (a & b) | (a & c) | (b & c)
+   >>> sorted(shared_groups(dc.splits.RandomSplitter()))
+   ['A', 'B', 'C', 'D']
+   >>> shared_groups(dc.splits.RandomGroupSplitter(groups))
+   set()
+
+The empty set means no molecule appears in more than one split.
+The splitter applies the fractions to groups, so unequal group sizes
+can give different proportions of rows.
+
 .. autoclass:: deepchem.splits.RandomGroupSplitter
   :members:
   :inherited-members:
